@@ -11,7 +11,8 @@
     "package-extensions": "node src/package-extensions.js",
     "sort-extensions": "node src/sort-extensions.js",
     "remove-extension": "node src/remove-extension.js",
-    "danger": "danger"
+    "danger": "danger",
+    "generate-index": "node src/generate-index.js"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "3.1106.0",

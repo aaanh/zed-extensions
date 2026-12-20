@@ -1,0 +1,67 @@
+name: Publish zdot extension index
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - extensions.toml
+      - .gitmodules
+      - extensions/**
+      - src/generate-index.js
+      - .github/workflows/index.yml
+  schedule:
+    - cron: "17 5 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: index
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  index:
+    if: github.repository_owner == 'aaanh'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Fetch previous index
+        run: curl -fsSL "https://raw.githubusercontent.com/${{ github.repository }}/index/index.json" -o previous-index.json || rm -f previous-index.json
+
+      - name: Generate index
+        run: |
+          if [ -f previous-index.json ]; then
+            node src/generate-index.js --previous previous-index.json --out index/index.json
+          else
+            node src/generate-index.js --out index/index.json
+          fi
+
+      - name: Publish to the index branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout --orphan index-publish
+          git rm -rf --cached . > /dev/null
+          cp index/index.json /tmp/index.json
+          git clean -fdxq
+          cp /tmp/index.json index.json
+          git add index.json
+          git commit -m "Update extension index"
+          git push --force origin index-publish:index
